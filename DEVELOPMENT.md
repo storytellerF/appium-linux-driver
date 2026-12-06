@@ -2,6 +2,8 @@
 
 ## 测试
 
+在仓库根目录运行以下命令。Node.js 和 npm 版本见 [环境要求](README.md#环境要求)，测试还需要 Python 3。
+
 ```sh
 npm ci
 npm test
@@ -15,20 +17,21 @@ Node.js 测试套件通过 unittest discovery 调用全部 Python 辅助程序�
 
 ### Linux 桌面端到端测试
 
-安装 README 中列出的 Linux 运行依赖，以及隔离桌面工具：
+先安装 [Linux 桌面依赖](README.md#环境要求) 中列出的 apt 软件包，再从仓库根目录运行以下命令。
 
 ```sh
 sudo apt-get install -y xvfb xauth openbox
+npm ci
 npm run test:e2e
 ```
 
-运行器管理一个 1280x900 的 Xvfb 显示、窗口管理器和独立 D-Bus 会话。它打包实际 npm 发行包、解压，通过 Appium 扩展 CLI 安装，并启动独立的回环 Appium 服务器。APPIUM_HOME 和 npm global-link 前缀每轮运行独立。独立 GTK 夹具验证启动参数、环境和工作目录。各场景覆盖 Unicode 输入、实时文本和值读取、XPath、窗口缩放、元素几何信息、PNG 尺寸、失效控件、关闭模态窗口和进程停止。每个用例创建自己的应用会话，不需要手动桌面或原应用检出目录。Appium 扩展安装器需要 PATH 中有 npm。运行依赖已预构建，无需编译。
+运行器使用项目依赖中的 Appium，并管理一个 1280x900 的 Xvfb 显示、窗口管理器和独立 D-Bus 会话。它打包实际 npm 发行包、解压，通过 Appium 扩展 CLI 安装，并启动独立的回环 Appium 服务器。APPIUM_HOME 和 npm global-link 前缀每轮运行独立。独立 GTK 夹具验证启动参数、环境和工作目录。各场景覆盖 Unicode 输入、实时文本和值读取、XPath、窗口缩放、元素几何信息、PNG 尺寸、失效控件、关闭模态窗口和进程停止。每个用例创建自己的应用会话，不需要手动桌面或原应用检出目录。Appium 扩展安装器需要 PATH 中有 npm。运行依赖已预构建，无需编译。
 
-原始 Appium 和安装日志、受测 tarball，以及各用例的截图和页面源码保存在 `build/test-results/e2e/run-*`。诊断收集失败单独记录。关闭会话会等待应用终止，随后运行器关闭其 Appium 服务器和所管理的显示会话。
+原始 Appium 和安装日志及受测 tarball 保存在 `build/test-results/e2e/run-*`。用例清理时会为尚未关闭的会话尝试保存截图和页面源码，诊断收集失败会单独记录。关闭会话会等待应用终止，随后运行器关闭其 Appium 服务器和所管理的显示会话。
 
 ### CI
 
-`test.yml` 在每个 PR 和向 `main` 的 push 上运行。单元测试在 Ubuntu 上使用 Node.js 22 和 24。桌面 E2E 针对 Appium 2 和 3 分别在使用 Node.js 24 的 Ubuntu job 中顺序执行场景。每个 E2E job 都测试打包后的扩展，即使断言失败也上传诊断资料。
+[测试 workflow](.github/workflows/test.yml) 在每个 PR 和向 `main` 的 push 上运行。单元测试在 Ubuntu 上使用 Node.js 22 和 24。桌面 E2E 针对 Appium 2 和 3 分别在使用 Node.js 24 的 Ubuntu job 中顺序执行场景。每个 E2E job 都测试打包后的扩展，即使断言失败也上传诊断资料。
 
 测试和发布 workflow 使用 `actions/cache` 显式恢复和保存 npm 下载缓存，禁用 `setup-node` 缓存。始终不缓存 `node_modules`，每个 job 仍通过 `npm ci` 安装干净的依赖树。随后 E2E 兼容性 job 在不修改 lockfile 的前提下选择 Appium 主版本。
 
