@@ -33,15 +33,15 @@ npm run test:e2e
 
 [测试 workflow](.github/workflows/test.yml) 在每个 PR 和向 `main` 的 push 上运行。单元测试在 Ubuntu 上使用 Node.js 22 和 24。桌面 E2E 针对 Appium 2 和 3 分别在使用 Node.js 24 的 Ubuntu job 中顺序执行场景。每个 E2E job 都测试打包后的扩展，即使断言失败也上传诊断资料。
 
-测试和发布 workflow 使用 `actions/cache` 显式恢复和保存 npm 下载缓存，禁用 `setup-node` 缓存。始终不缓存 `node_modules`，每个 job 仍通过 `npm ci` 安装干净的依赖树。随后 E2E 兼容性 job 在不修改 lockfile 的前提下选择 Appium 主版本。
+测试 workflow 使用 `actions/cache` 显式恢复和保存 npm 下载缓存，禁用 `setup-node` 缓存。始终不缓存 `node_modules`，每个 job 仍通过 `npm ci` 安装干净的依赖树。随后 E2E 兼容性 job 在不修改 lockfile 的前提下选择 Appium 主版本。
 
-所有 job 都恢复最近可访问、匹配 `npm-downloads-v1-<OS>-<architecture>-` 的快照，不受 lockfile 变化影响。检查成功后，使用还包含 run ID、run attempt、job 和矩阵变体的新 key 保存扩充后的下载缓存。因此并行 job 和重跑各自写入独立快照，包括恢复时匹配了旧快照的情况。发布使用相同前缀，并在 publish 步骤前保存；验证共享缓存操作不需要实际发布。
+测试 job 恢复最近可访问、匹配 `npm-downloads-v1-<OS>-<architecture>-` 的快照，不受 lockfile 变化影响。仅在 main 推送的测试通过后，使用还包含 run ID、run attempt、job 和矩阵变体的新 key 保存扩充后的下载缓存。因此并行 job 和重跑各自写入独立快照，包括恢复时匹配了旧快照的情况。main 的 Node.js 24 作业还会上传 npm 包供检查。
 
-保留 GitHub 原生缓存范围隔离：PR job 可恢复符合条件的 main 分支快照，PR 快照仍仅属于对应 PR ref。GitHub 管理缓存保留与容量淘汰，没有自定义清理。分支或 PR 的过时 workflow 运行会被取消。
+保留 GitHub 原生缓存范围隔离：PR job 可恢复符合条件的 main 分支快照，PR 不保存新快照。GitHub 管理缓存保留与容量淘汰，没有自定义清理。分支或 PR 的过时 workflow 运行会被取消。
 
 ## 发布
 
-发布由**发布 GitHub Release** 触发，使用 `release: published`，而不是推送 tag。这为维护者提供明确的发布步骤并支持草稿。Workflow 检出 tag 指向的提交，验证版本并重新运行测试，然后发布。
+发布由**发布 GitHub Release** 触发，使用 `release: published`，而不是推送 tag。这为维护者提供明确的发布步骤并支持草稿。Workflow 检出 tag 指向的提交，验证版本，执行 `npm ci` 和打包预检后发布。发布流程不读写 Actions 缓存，也不重复测试。
 
 1. 更新 `package.json` 和 `package-lock.json`，例如运行 `npm version 0.1.1 --no-git-tag-version`，将变更合并到 `main`。
 2. 等待测试 workflow 通过。
