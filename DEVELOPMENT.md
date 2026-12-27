@@ -41,7 +41,7 @@ npm run test:e2e
 
 ## 发布
 
-发布由**发布 GitHub Release** 触发，使用 `release: published`，而不是推送 tag。这为维护者提供明确的发布步骤并支持草稿。Workflow 检出 tag 指向的提交，验证版本，执行 `npm ci` 和打包预检后发布。发布流程不读写 Actions 缓存，也不重复测试。
+发布由**发布 GitHub Release** 触发，使用 `release: published`，而不是推送 tag。这为维护者提供明确的发布步骤并支持草稿。Workflow 检出 tag 指向的提交，验证版本，执行 `npm ci` 和打包预检后发布。发布流程只读恢复 npm 下载缓存，不重复测试。
 
 1. 更新 `package.json` 和 `package-lock.json`，例如运行 `npm version 0.1.1 --no-git-tag-version`，将变更合并到 `main`。
 2. 等待测试 workflow 通过。
