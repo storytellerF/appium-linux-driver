@@ -36,7 +36,17 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm pack --dry-run
+      - name: Package the main build
+        if: github.event_name == 'push' && matrix.node == 24
+        run: npm pack --pack-destination "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event_name == 'push' && matrix.node == 24
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/*.tgz
+          if-no-files-found: error
       - name: Save npm download snapshot
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ steps.npm-cache.outputs.path }}
@@ -73,6 +83,7 @@ jobs:
         run: npm install --no-save --package-lock=false --ignore-scripts "appium@$APPIUM_MAJOR"
       - run: npm run test:e2e
       - name: Save npm download snapshot
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ steps.npm-cache.outputs.path }}
